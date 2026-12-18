@@ -24,6 +24,8 @@ workflows:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
           sed -i '' 's/TARGETED_DEVICE_FAMILY = "[0-9,]*";/TARGETED_DEVICE_FAMILY = 1;/g' ios/App/App.xcodeproj/project.pbxproj
           [ -f ios/App/Podfile ] && sed -i '' "s/platform :ios, .*/platform :ios, '15.0'/" ios/App/Podfile
+          [ -f ios/App/Podfile ] && perl -0pi -e 's/assertDeploymentTarget\(installer\)/assertDeploymentTarget(installer)\n  installer.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0" } }/' ios/App/Podfile
+          grep -n "IPHONEOS_DEPLOYMENT_TARGET" ios/App/Podfile || echo "تنبيه: ما انضاف تعديل Podfile"
           npm run assets
           npx cap sync ios
       - name: إعدادات التطبيق (الاسم، اللغة)
