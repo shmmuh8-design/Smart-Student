@@ -1,0 +1,10 @@
+{
+  "appId": "com.techlights.smartstudent",
+  "appName": "الطالب الذكي",
+  "webDir": "www",
+  "backgroundColor": "#f4f3ff",
+  "android": {
+    "backgroundColor": "#f4f3ff",
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
