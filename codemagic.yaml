@@ -51,7 +51,14 @@ workflows:
           agvtool new-version -all $((BUILD_NUMBER + 1))
       - name: بناء ملف IPA
         script: |
-          xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
+          xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App || {
+            echo "========== أخطاء Xcode =========="
+            grep -h -E "error:|fatal|No such module|Undefined symbol|requires a provisioning|No profiles" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            echo "========== البروفايلات على الجهاز =========="
+            for f in ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision; do security cms -D -i "$f" > /tmp/p.plist 2>/dev/null && echo "$(/usr/libexec/PlistBuddy -c 'Print :Name' /tmp/p.plist) | $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' /tmp/p.plist)"; done
+            echo "================================="
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
       - ios-app/build/ios/ipa/*.ipa
