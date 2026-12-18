@@ -52,6 +52,10 @@ h1,h2,h3{font-family:var(--h);margin:0;line-height:1.35}
 .act .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem}
 .act b{font:800 1.08rem var(--h)}
 .act small{color:var(--muted);font-size:.85rem;line-height:1.45}
+.acts:has(.big1){grid-template-columns:1fr!important;display:grid;gap:8px}
+.act.big1{align-items:center;text-align:center;padding:28px 16px}.act.big1 .ic{width:72px;height:72px;font-size:2.4rem;border-radius:22px}.act.big1 b{font-size:1.35rem}
+.txtlink{border:0;background:none;color:var(--muted);font:700 .95rem inherit;padding:10px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.steps{display:flex;align-items:center;gap:8px;margin:14px 0 4px}.steps i{flex:1;height:8px;border-radius:9px;background:var(--line,#0001)}.steps i.on{background:var(--sun,#f5b82e)}.steps b{font-size:.85rem;color:var(--muted);white-space:nowrap}
 .act.cam .ic{background:linear-gradient(160deg,#ffd75e,#ff9f1c)}
 .act.txt .ic{background:linear-gradient(160deg,#8fe9c9,#1fbf8f)}
 
@@ -172,8 +176,8 @@ textarea.inp{min-height:96px;resize:vertical}
     </div>
 
     <div class="acts">
-      <button class="act cam" type="button" id="camBtn"><span class="ic">📸</span><b>صوّر درس</b><small>صفحة من الكتاب أو الدفتر</small></button>
-      <button class="act txt" type="button" id="txtBtn"><span class="ic">✍️</span><b>اكتب موضوع</b><small>مثل: الكسور العشرية</small></button>
+      <button class="act cam big1" type="button" id="camBtn"><span class="ic">📸</span><b>صوّر درسك</b><small>صوّر صفحة من الكتاب، وخلّ الباقي علينا</small></button>
+      <button class="txtlink" type="button" id="txtBtn">✍️ أو اكتب اسم الدرس</button>
     </div>
     <input type="file" id="file" accept="image/*" capture="environment" hidden>
 
@@ -189,7 +193,8 @@ textarea.inp{min-height:96px;resize:vertical}
       <button class="back" type="button" id="backBtn" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <div style="min-width:0"><h1 id="lvT"></h1><small id="lvS"></small></div>
     </div>
-    <div class="tabs" role="tablist">
+    <div class="steps" id="steps" aria-live="polite"><i></i><i></i><i></i><b id="stepT"></b></div>
+    <div class="tabs" role="tablist" hidden>
       <button class="tab" role="tab" data-t="sum" aria-selected="true">📝 الملخص</button>
       <button class="tab" role="tab" data-t="cards" aria-selected="false">🃏 البطاقات</button>
       <button class="tab" role="tab" data-t="quiz" aria-selected="false">✅ الاختبار</button>
@@ -269,25 +274,20 @@ function resize(file){
 }
 function newLesson(image){
   if(used() >= LIMIT) return toast('خلصت دروس اليوم المجانية 🌙 تعال بكرة');
+  if(image) return ask({ image, topic:'', subject:'', grade:PREF.grade });
   sheet((s, close) => {
-    let subject = PREF.subject, grade = PREF.grade;
-    const topic = el('textarea', { class:'inp', maxlength:400, placeholder:image ? 'اختياري: اكتب اسم الدرس أو ملاحظة' : 'اكتب اسم الدرس، مثل: الكسور العشرية، أو الخلية النباتية' });
-    const gsel = el('select', { class:'inp' }, GRADES.map(g => el('option', { value:g, text:g })));
-    gsel.value = grade; gsel.onchange = () => grade = gsel.value;
-    const exam = el('input', { class:'inp', type:'date', min:today() });
+    const topic = el('textarea', { class:'inp', maxlength:400, placeholder:'مثل: الكسور العشرية، أو الخلية النباتية' });
     const go = el('button', { class:'btn sun', type:'button', text:'✨ جهّز لي المراجعة' });
-    s.append(el('h3', { text:image ? '📸 درس من صورة' : '✍️ درس من موضوع' }),
-      image ? el('img', { class:'prev', src:image, alt:'صورة الدرس' }) : null,
-      el('div', {}, el('span', { class:'lbl', text:'المادة' }), chips(SUBJ, subject, v => subject = v)),
-      el('div', { class:'row2' }, el('div', {}, el('span', { class:'lbl', text:'الصف' }), gsel), el('div', {}, el('span', { class:'lbl', text:'موعد الاختبار (اختياري)' }), exam)),
-      el('div', {}, el('span', { class:'lbl', text:image ? 'ملاحظة' : 'الموضوع' }), topic),
-      go, el('p', { class:'hint', text:'🔒 الصورة تروح للتحليل بس وما تنحفظ عندنا. الدروس تنحفظ في جوالك.' }));
-    go.onclick = async () => {
-      const t = topic.value.trim();
-      if(!image && t.length < 3) return toast('اكتب اسم الدرس أول');
-      PREF.subject = subject; PREF.grade = grade; LS.set('ss-pref', PREF);
-      close(); await ask({ image, topic:t, subject, grade, exam:exam.value || '' });
-    };
+    s.append(el('h3', { text:'✍️ إيش الدرس؟' }), topic, go);
+    go.onclick = async () => { const t = topic.value.trim(); if(t.length < 3) return toast('اكتب اسم الدرس أول'); close(); await ask({ image:'', topic:t, subject:'', grade:PREF.grade }); };
+    setTimeout(() => topic.focus(), 250);
+  });
+}
+/* first open: ask the grade once */
+function askGrade(after){
+  sheet((s, close) => {
+    s.append(el('h3', { text:'👋 أهلًا! في أي صف أنت؟' }), el('p', { class:'hint', text:'نسأل مرة وحدة بس، وتقدر تغيّره من حسابي.' }),
+      el('div', { class:'chips' }, GRADES.map(g => el('button', { class:'chip', type:'button', text:g, onclick:() => { PREF.grade = g; PREF.g1 = 1; LS.set('ss-pref', PREF); close(); drawHome(); if(after) after(); } }))));
   });
 }
 async function ask(req){
@@ -321,6 +321,8 @@ $('backBtn').onclick = home;
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => tab(b.dataset.t));
 function tab(t){
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  const n = { sum:1, cards:2, quiz:3 }[t]; document.querySelectorAll('#steps i').forEach((e, k) => e.classList.toggle('on', k < n));
+  $('stepT').textContent = n + ' من 3 · ' + { sum:'الملخص', cards:'البطاقات', quiz:'الاختبار' }[t]; scrollTo(0, 0);
   const B = $('lvBody'); B.replaceChildren();
   if(t === 'sum') drawSum(B); else if(t === 'cards') drawCards(B); else drawQuiz(B);
 }
@@ -329,7 +331,7 @@ function drawSum(B){
   B.append(el('div', { class:'card' }, el('h3', { text:'⭐ أهم النقاط', style:'margin-bottom:10px' }), el('ul', { class:'pts' }, x.summary.map(p => el('li', { text:p })))));
   if(x.explain) B.append(el('div', { class:'card' }, el('h3', { text:'💡 الشرح المبسّط', style:'margin-bottom:8px' }), el('p', { class:'explain', style:'margin:0', text:x.explain })));
   if(x.tip) B.append(el('div', { class:'tipbox' }, el('span', { text:'🎯' }), el('span', { text:x.tip })));
-  B.append(el('button', { class:'btn', type:'button', style:'margin-top:14px', text:'🃏 ابدأ بالبطاقات', onclick:() => tab('cards') }));
+  B.append(el('button', { class:'btn', type:'button', style:'margin-top:14px', text:'يلّا نراجع ← البطاقات 🃏', onclick:() => tab('cards') }));
   if(!DEMO) B.append(el('button', { class:'btn ghost', type:'button', style:'margin-top:10px', text:'🗑️ حذف الدرس', onclick:e => { if(!e.target.dataset.sure){ e.target.dataset.sure = 1; e.target.textContent = 'اضغط مرة ثانية للتأكيد'; return; } LESSONS = LESSONS.filter(l => l.id !== CUR.id); saveL(); home(); toast('انحذف الدرس'); } }));
 }
 function drawCards(B){
@@ -346,7 +348,7 @@ function drawCards(B){
   B.append(fc, el('div', { class:'fcnav' },
     el('button', { class:'btn ghost', type:'button', text:'→ السابقة', onclick:() => { i = (i - 1 + C.length) % C.length; draw(); } }), cnt,
     el('button', { class:'btn', type:'button', text:'التالية ←', onclick:() => { i = (i + 1) % C.length; draw(); } })),
-    el('button', { class:'btn sun', type:'button', style:'margin-top:14px', text:'✅ جاهز؟ ابدأ الاختبار', onclick:() => tab('quiz') }));
+    el('button', { class:'btn sun', type:'button', style:'margin-top:14px', text:'جاهز؟ اختبرني ✅', onclick:() => tab('quiz') }));
   draw();
 }
 function drawQuiz(B){
@@ -383,6 +385,7 @@ function settings(){
     const nm = el('input', { class:'inp', maxlength:20, placeholder:'اسمك الأول (اختياري)', value:PREF.name || '' });
     s.append(el('h3', { text:'👤 حسابي' }),
       el('div', {}, el('span', { class:'lbl', text:'وش نناديك؟' }), nm),
+      el('div', {}, el('span', { class:'lbl', text:'الصف' }), chips(GRADES.map(g => [g, '']), PREF.grade, v => { PREF.grade = v; })),
       el('button', { class:'btn', type:'button', text:'حفظ', onclick:() => { PREF.name = nm.value.trim(); LS.set('ss-pref', PREF); close(); drawHome(); toast('انحفظ ✓'); } }),
       el('a', { class:'setrow', href:'privacy.html' }, el('i', { text:'🔒' }), el('span', { text:'الخصوصية وسلامة الطلاب' })),
       el('a', { class:'setrow', href:'support.html' }, el('i', { text:'💬' }), el('span', { text:'الدعم والتواصل' })),
@@ -394,6 +397,7 @@ function settings(){
 
 /* ---------- wiring ---------- */
 $('camBtn').onclick = () => { if(used() >= LIMIT) return toast('خلصت دروس اليوم المجانية 🌙 تعال بكرة'); $('file').click(); };
+if(!PREF.g1 && !LS.get('ss-lessons', []).length && LS.get('ss-pref', null) === null) setTimeout(() => askGrade(), 600); else if(!PREF.g1){ PREF.g1 = 1; LS.set('ss-pref', PREF); }
 $('txtBtn').onclick = () => newLesson('');
 $('setBtn').onclick = settings;
 $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; try{ newLesson(await resize(f)); }catch(_){ toast('ما قدرنا نقرأ الصورة'); } };
