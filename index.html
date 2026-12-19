@@ -220,7 +220,7 @@ function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('sho
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone:'Asia/Muscat' });
 
 const SUBJ = [['رياضيات','➗'],['علوم','🔬'],['فيزياء','🧲'],['كيمياء','⚗️'],['أحياء','🌱'],['لغة عربية','📖'],['لغة إنجليزية','🔤'],['دراسات اجتماعية','🌍'],['تربية إسلامية','🕌'],['تقنية المعلومات','💻'],['أخرى','📘']];
-const GRADES = ['الصف الخامس','الصف السادس','الصف السابع','الصف الثامن','الصف التاسع','الصف العاشر','الصف الحادي عشر','الصف الثاني عشر'];
+const GRADES = ['الصف الثامن','الصف التاسع','الصف العاشر','الصف الحادي عشر','الصف الثاني عشر'];
 const subIcon = s => (SUBJ.find(x => x[0] === s) || ['', '📘'])[1];
 const LIMIT = 3;
 
@@ -229,6 +229,7 @@ if(!/^[a-z0-9-]{16,64}$/i.test(DEV)){ DEV = (crypto.randomUUID ? crypto.randomUU
 let LESSONS = LS.get('ss-lessons', []);
 let PREF = LS.get('ss-pref', { subject:'رياضيات', grade:'الصف الثامن', name:'' });
 const saveL = () => LS.set('ss-lessons', LESSONS);
+if(!GRADES.includes(PREF.grade)){ PREF.grade = GRADES[0]; }
 
 function used(){ const u = LS.get('ss-used', {}); return u.d === today() ? u.n : 0; }
 function setLeft(left){ LS.set('ss-used', { d:today(), n:Math.max(0, LIMIT - left) }); drawLeft(); }
